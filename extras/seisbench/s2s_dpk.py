@@ -56,6 +56,8 @@ IN_SAMPLES = 6000
 class S2S(WaveformModel):
     """Speech2Seis phase-picking model for SeisBench.
 
+    Set ``llm_layers=3`` or ``llm_layers=6`` to match a 3L or 6L checkpoint.
+    By default the full encoder is retained (12 layers for Wav2Vec2-base).
     Output channels are named ``S2S_N`` (noise), ``S2S_P`` and ``S2S_S``.
     """
 
@@ -75,7 +77,7 @@ class S2S(WaveformModel):
         conv_channels=(16, 48, 96),
         conv_kernel_sizes=(16, 8, 6, 1),
         conv_strides=(2, 2, 1, 1),
-        llm_layers: int = 3,
+        llm_layers: int | None = None,
         d_model: int = 768,
         patch_size: int = 8,
         dp_head_channels=(128, 160, 192, 224),
@@ -107,6 +109,7 @@ class S2S(WaveformModel):
         conv_channels.append(d_model // patch_size)
 
         self.in_channels = in_channels
+        self.llm_layers = llm_layers
         self.norm = norm
         self.patch_size = patch_size
         self.feature_channels = conv_channels[-1]
@@ -136,6 +139,7 @@ class S2S(WaveformModel):
 
         # --- Pretrained speech encoder (LoRA fine-tuning) ---
         self.llm_blocks = LLM_Block(
+            llm_layers=llm_layers,
             patch_size=patch_size,
             lora_config=lora_config or lora_setting(),
             pretrained_path=pretrained_path,
@@ -242,6 +246,7 @@ class S2S(WaveformModel):
         ]:
             model_args.pop(key, None)
         model_args["in_channels"] = self.in_channels
+        model_args["llm_layers"] = self.llm_layers
         model_args["classes"] = getattr(self, "classes", list(self.labels))
         model_args["phases"] = self.labels
         model_args["sampling_rate"] = self.sampling_rate
