@@ -204,6 +204,8 @@ Transformer layers. Omitting the argument keeps the full encoder (12 layers
 for Wav2Vec2-base). Use a task checkpoint trained at the selected depth and
 pass `strict=True` to catch mismatches.
 
+For faster inference, choose the 3L model (`llm_layers=3`), which retains most of the 12L model’s predictive performance.
+
 ```python
 from s2s import build_model, load_checkpoint
 

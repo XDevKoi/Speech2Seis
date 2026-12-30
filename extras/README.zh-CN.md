@@ -194,6 +194,8 @@ with torch.no_grad():
 省略参数时使用完整编码器（Wav2Vec2-base 为 12 层）。请加载对应任务和层数的
 权重，并使用 `strict=True` 检查是否匹配。
 
+如果优先考虑推理效率，可选择 3L 模型（`llm_layers=3`），它能保留 12L 模型的绝大部分预测性能。
+
 ```python
 from s2s import build_model, load_checkpoint
 
