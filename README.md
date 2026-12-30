@@ -198,6 +198,20 @@ with torch.no_grad():
     cos, sin, dis = model(x)
 ```
 
+**Choosing encoder depth.** All five tasks accept `llm_layers=3` (3L) or
+`llm_layers=6` (6L) in `build_model`. This keeps the first 3 or 6 Wav2Vec2
+Transformer layers. Omitting the argument keeps the full encoder (12 layers
+for Wav2Vec2-base). Use a task checkpoint trained at the selected depth and
+pass `strict=True` to catch mismatches.
+
+```python
+from s2s import build_model, load_checkpoint
+
+model = build_model("S2S_baz", llm_layers=3)
+load_checkpoint(model, "/path/to/S2S_baz_3L.pth", strict=True)
+model.eval()
+```
+
 ### 2. Batch processing recommendations
 
 **`S2S_dpk` — use SeisBench.** `extras/seisbench/s2s_dpk.py` exposes a

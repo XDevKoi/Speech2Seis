@@ -205,20 +205,22 @@ MODELS = {
 }
 
 
-def build_model(name: str, **kwargs) -> Speech2Seis:
+def build_model(name: str, *, llm_layers: int | None = None, **kwargs) -> Speech2Seis:
     """Instantiate a Speech2Seis task model by name.
 
     Args:
         name: one of :data:`MODELS`.
+        llm_layers: keep the first 3, 6 or 12 Wav2Vec2 encoder layers.
+            Omit to keep the full encoder (12 layers for Wav2Vec2-base).
         **kwargs: forwarded to the factory (e.g. ``pretrained_path``,
             ``pretrain``, ``freeze``, ``in_channels``).
 
     Example:
-        >>> model = build_model("S2S_dpk", pretrained_path="/path/to/wav2vec2")
+        >>> model = build_model("S2S_dpk", llm_layers=6, pretrained_path="/path/to/wav2vec2")
     """
     if name not in MODELS:
         raise ValueError(f"Unknown model '{name}'. Available: {list(MODELS)}")
-    return MODELS[name](**kwargs)
+    return MODELS[name](llm_layers=llm_layers, **kwargs)
 
 
 def load_checkpoint(model: nn.Module, checkpoint: str, map_location="cpu", strict: bool = False):

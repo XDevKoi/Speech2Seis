@@ -12,3 +12,4 @@ venv/
 *.ckpt
 logs/
 eval_results/
+/experiments/

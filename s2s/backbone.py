@@ -121,9 +121,14 @@ class LLM_Block(nn.Module):
         pretrained_path: str | None = None,
         pretrain: bool = True,
         freeze: bool = True,
+        llm_layers: int | None = None,
     ):
         super().__init__()
         self.patch_size = patch_size
+        if llm_layers is not None and (
+            not isinstance(llm_layers, int) or llm_layers not in (3, 6, 12)
+        ):
+            raise ValueError(f"llm_layers must be 3, 6, 12 or None, got {llm_layers!r}")
 
         if pretrain:
             # The Wav2Vec2 checkpoint also contains the pretraining heads
@@ -140,8 +145,19 @@ class LLM_Block(nn.Module):
             finally:
                 hf_logging.set_verbosity(previous_verbosity)
             self.llm = full_model.encoder
+            if llm_layers is not None:
+                # Match training: keep the first N layers before attaching LoRA.
+                if llm_layers > len(self.llm.layers):
+                    raise ValueError(
+                        f"Requested {llm_layers} layers, but the encoder has {len(self.llm.layers)}"
+                    )
+                self.llm.layers = self.llm.layers[:llm_layers]
+                self.llm.config.num_hidden_layers = llm_layers
         else:
-            self.llm = Wav2Vec2.Wav2Vec2Model(Wav2Vec2.Wav2Vec2Config()).encoder
+            config = Wav2Vec2.Wav2Vec2Config()
+            if llm_layers is not None:
+                config.num_hidden_layers = llm_layers
+            self.llm = Wav2Vec2.Wav2Vec2Model(config).encoder
 
         self.llm.config.layerdrop = 0.0
 
@@ -172,6 +188,7 @@ class Speech2Seis(nn.Module):
         conv_channels: output channels of each conv stage.
         conv_kernel_sizes: base kernel size of each conv stage.
         conv_strides: temporal stride of each conv stage.
+        llm_layers: number of initial encoder layers to keep (default: all).
         d_model: hidden size of the pretrained encoder (768 for Wav2Vec2-base).
         patch_size: temporal patch size fed to the encoder.
         dp_head_channels: channel widths for :class:`HeadDetectionPicking`.
@@ -190,7 +207,7 @@ class Speech2Seis(nn.Module):
         conv_channels=(16, 48, 96),
         conv_kernel_sizes=(16, 8, 6, 1),
         conv_strides=(2, 2, 1, 1),
-        llm_layers: int = 3,
+        llm_layers: int | None = None,
         d_model: int = 768,
         patch_size: int = 8,
         dp_head_channels=(128, 160, 192, 224),
@@ -244,6 +261,7 @@ class Speech2Seis(nn.Module):
 
         # --- Pretrained speech encoder ---
         self.llm_blocks = LLM_Block(
+            llm_layers=llm_layers,
             patch_size=patch_size,
             lora_config=lora_config,
             pretrained_path=pretrained_path,

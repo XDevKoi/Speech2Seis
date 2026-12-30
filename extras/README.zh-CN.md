@@ -189,6 +189,19 @@ with torch.no_grad():
     cos, sin, dis = model(x)
 ```
 
+**选择编码器层数**。五个任务均可在 `build_model` 中传入 `llm_layers=3`（3L）
+或 `llm_layers=6`（6L），分别保留 Wav2Vec2 的前 3 层或前 6 层 Transformer。
+省略参数时使用完整编码器（Wav2Vec2-base 为 12 层）。请加载对应任务和层数的
+权重，并使用 `strict=True` 检查是否匹配。
+
+```python
+from s2s import build_model, load_checkpoint
+
+model = build_model("S2S_baz", llm_layers=3)
+load_checkpoint(model, "/path/to/S2S_baz_3L.pth", strict=True)
+model.eval()
+```
+
 ### 2. 批量运行建议
 
 **`S2S_dpk` —— 使用 SeisBench。** `extras/seisbench/s2s_dpk.py` 提供
